@@ -78,7 +78,7 @@ The **68.9 × 42.6 mm** carrier has **24 top-side component footprints** and **3
   </tr>
 </table>
 
-### USB differential impedance
+## USB differential impedance
 
 I routed D+ and D− on F.Cu over the In1.Cu reference plane. KiCad’s coupled microstrip calculator estimated **93.65 Ω** against a nominal **90 Ω** USB 2.0 target. The model used **0.20 mm** traces, a **0.25 mm** edge-to-edge gap, **0.035 mm** copper, and **0.0994 mm** of FR-4 prepreg with a relative permittivity of **4.1**. The estimate represents the uniform coupled section of the route. It has yet to be measured on a fabricated board. [TI USB 2.0 layout guidelines](https://www.ti.com/lit/an/swca124/swca124.pdf)
 
