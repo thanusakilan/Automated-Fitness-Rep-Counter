@@ -1,74 +1,103 @@
 # Automated-Fitness-Rep-Counter
-![KiCad 3D render of the pull-up counter PCB with the ESP32-C3 and GY-521 installed](Images/Board%20Top%20Corner%20View.png)
 
-A pull-up counter designed around an ESP32-C3 and a GY-521 MPU6050. I designed a four-layer carrier PCB in KiCad and wrote Arduino firmware that uses forearm acceleration to count complete pull-ups. 
+<p align="center">
+  <img src="Images/Board%20Top%20Corner%20View.png" alt="Angled KiCad render of the pull-up counter PCB" width="100%">
+</p>
+
+A pull-up counter designed around an ESP32-C3 and a GY-521 MPU6050. I designed a four-layer carrier PCB in KiCad and wrote Arduino firmware that uses forearm acceleration to count complete pull-ups.
 
 I've been a "gym rat" for about 4 years now, and I wanted to build something that bridges my passion for hardware and working out.
 
 The board is designed to run from USB-C when plugged in and from a single-cell LiPo when unplugged.
-## Hardware design
+
+## Contents
+
+- [Hardware](#hardware)
+- [The board](#the-board)
+- [PCB layers](#pcb-layers)
+- [Schematic](#schematic)
+- [Firmware](#firmware)
+- [Try it on a breadboard](#try-it-on-a-breadboard)
+- [Project status](#project-status)
+
+## Hardware
 
 | Block | Part | Role |
 | --- | --- | --- |
-| [USB-C input](Images/USB%20C%20input%20sch.png) | GCT USB4105 series (J3) | Brings in 5 V bus power and routes USB 2.0 data to the ESP32-C3. |
-| [LiPo charger](Images/Li-Po%20charger%20sch.png) | MCP73831-2-OT (U3) | Charges the single-cell LiPo from USB power at a nominal 75 mA. |
-| [Battery connection](Images/Li-Po%20charger%20sch.png) | JST B2B-PH-K (J2), 501525 150 mAh LiPo | Connects the 3.7 V nominal battery to the charger and boost converter. |
-| [5 V boost converter](Images/5V%20boost%20converter%20sch.png) | TPS61022 (U1) | Generates a 5 V rail from the battery. |
-| [Power multiplexer](Images/priority%20selector%20sch.png) | TPS2116DRL (U5) | Selects USB power or the boosted battery rail for the system. |
-| [Microcontroller](Images/ESP32-C3%20sch.png) | ESP32-C3-12F 26-pin development board (U2) | Runs the rep-counting firmware and reads the sensor over I²C. |
-| [Motion sensor](Images/mpu6050%20sch.png) | GY-521 breakout with MPU6050 (U4) | Measures motion on the forearm. I²C uses GPIO5 for SDA and GPIO4 for SCL. |
+| Microcontroller | ESP32-C3-12F 26-pin development board (U2) | Runs the rep-counting firmware and reads the motion sensor over I²C. |
+| Motion sensor | GY-521 breakout with MPU6050 (U4) | Measures acceleration and rotation on the forearm. |
+| USB-C input | GCT USB4105 series (J3) | Supplies 5 V bus power and routes USB 2.0 data to the ESP32-C3. |
+| LiPo charger | MCP73831-2-OT (U3) | Charges the single-cell LiPo from USB at a nominal 75 mA. |
+| Battery connection | JST B2B-PH-K (J2), 501525 150 mAh LiPo | Connects the battery to the charger and boost converter. |
+| 5 V boost converter | TPS61022 (U1) | Generates a 5 V supply from the battery. |
+| Power multiplexer | TPS2116DRL (U5) | Selects USB power or the boosted battery supply. |
 
-The [bill of materials](BOM.csv) lists the board components grouped by value and footprint. J2 is the board-side connector for the separate LiPo pack.
+[Bill of materials (CSV)](BOM.csv)
 
-### Design choices
+### Why these parts
 
-- **ESP32-C3 development board** — I chose it for its I²C connection to the IMU, native USB Serial/JTAG for the carrier’s USB-C data connection, and onboard regulation from the 5 V input. [Espressif USB Serial/JTAG documentation](https://docs.espressif.com/projects/esp-idf/en/stable/esp32c3/api-guides/jtag-debugging/configure-builtin-jtag.html)
-- **GY-521 MPU6050** — The breakout gives the ESP32-C3 a three-axis accelerometer and gyroscope over one I²C connection. The current firmware uses Y-axis acceleration to detect the start, braking, and pauses of a forearm-mounted pull-up. The gyroscope is available if a later version needs to account for forearm rotation. [MPU6050 overview](https://learn.adafruit.com/mpu6050-6-dof-accelerometer-and-gyro/overview)
-- **TPS61022 boost converter** — The single-cell LiPo is rated at 3.7 V nominal. I added the boost converter so the battery can supply the 5 V rail used by the ESP32-C3 development board’s power input.
-- **TPS2116 power multiplexer** — Both USB VBUS and the boost converter can supply 5 V. The mux keeps these sources separate and feeds the system from USB when plugged in, leaving USB available to feed the charger as well. When USB is unplugged, the mux selects the boosted battery supply.
+- **ESP32-C3 development board** — The board provides I²C for the sensor and onboard regulation from the 5 V input. The ESP32-C3’s native USB Serial/JTAG connects to the carrier’s USB-C data lines. [Espressif documentation](https://docs.espressif.com/projects/esp-idf/en/stable/esp32c3/api-guides/jtag-debugging/configure-builtin-jtag.html)
+- **GY-521 MPU6050** — One I²C connection gives the firmware access to a three-axis accelerometer and gyroscope. The current sketch counts reps using Y-axis acceleration. The gyro is available for future rotation tracking. [MPU6050 overview](https://learn.adafruit.com/mpu6050-6-dof-accelerometer-and-gyro/overview)
+- **TPS61022 boost converter** — A single LiPo cell is rated at 3.7 V nominal. The converter supplies the 5 V used by the ESP32-C3 development board’s power input.
+- **TPS2116 power multiplexer** — The mux gives USB priority while plugged in, allowing USB to supply both the system and the charger. Unplugging USB switches the system to the boosted battery supply.
 
-**Estimated battery runtime:** The 150 mAh LiPo would last about **1.5 hours per charge** at an assumed average battery draw of **100 mA**. Actual runtime has yet to be measured.
+**Battery runtime estimate** — A 150 mAh pack gives approximately **1.5 hours** at an assumed **100 mA average battery-side draw**. Actual runtime has yet to be measured.
 
-## PCB layout
+## The board
 
-| Front copper | Inner layer 1 | Inner layer 2 | Back copper |
-| --- | --- | --- | --- |
-| [F.Cu](Images/layers/F.Cu.svg) | [In1.Cu](Images/layers/In1.Cu.svg) | [In2.Cu](Images/layers/In2.Cu.svg) | [B.Cu](Images/layers/B.Cu.svg) |
+The **68.9 × 42.6 mm** carrier has **24 top-side component footprints** and **37 through vias**, including **13 GND vias**. The ESP32-C3 and GY-521 mount through headers on the carrier. A forearm strap or enclosure would hold the IMU in a fixed orientation.
 
-The **68.9 × 42.6 mm** carrier has **24 top-side component footprints** and **37 through vias**, including **13 GND vias**. Signals route on F.Cu and B.Cu, and both inner layers have GND pours.
+<p align="center">
+  <img src="Images/Board%20Top%20View.png" alt="Top view of the populated carrier board" width="49%">
+  <img src="Images/Board%20Bottom%20View.png" alt="Bottom view of the carrier board" width="49%">
+</p>
 
-The ESP32-C3 and GY-521 mount on through-hole headers, with custom footprints and STEP models for both modules. The carrier is intended to be worn on the forearm with the IMU held in a fixed orientation. A strap or enclosure would secure the assembly, since the carrier layout has no dedicated mounting holes. The USB-C connector also uses a custom footprint.
+[KiCad project](kicad/rep-counter.kicad_pro) · [STEP models](3D%20Models)
 
-[Top view](Images/Board%20Top%20View.png) · [Bottom view](Images/Board%20Bottom%20View.png) · [KiCad project](kicad/rep-counter.kicad_pro)
+## PCB layers
+
+<table width="100%">
+  <tr>
+    <td width="50%" align="center">
+      <img src="Images/layers/F.Cu.svg" alt="Front copper layer" width="100%"><br>
+      <b>F.Cu · Front copper</b><br>Component pads and most signal routing, including USB.
+    </td>
+    <td width="50%" align="center">
+      <img src="Images/layers/In1.Cu.svg" alt="First inner copper layer" width="100%"><br>
+      <b>In1.Cu · Inner copper 1</b><br>GND pour and the USB pair’s reference plane.
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center">
+      <img src="Images/layers/In2.Cu.svg" alt="Second inner copper layer" width="100%"><br>
+      <b>In2.Cu · Inner copper 2</b><br>Second inner GND pour.
+    </td>
+    <td width="50%" align="center">
+      <img src="Images/layers/B.Cu.svg" alt="Back copper layer" width="100%"><br>
+      <b>B.Cu · Back copper</b><br>Additional routing and a GND pour.
+    </td>
+  </tr>
+</table>
 
 ### USB differential impedance
 
-I routed USB D+ and D− on **F.Cu** with **In1.Cu** as the ground reference. KiCad’s coupled microstrip calculator estimated **93.65 Ω differential impedance** for the nominal geometry: **0.20 mm** trace width, **0.25 mm** edge-to-edge gap, **0.035 mm** copper thickness, and **0.0994 mm** of FR-4 prepreg between the traces and the ground plane (relative permittivity **4.1**). That is about **4% above** the nominal **90 Ω** USB 2.0 target.
+I routed D+ and D− on F.Cu over the In1.Cu reference plane. KiCad’s coupled microstrip calculator estimated **93.65 Ω** against a nominal **90 Ω** USB 2.0 target. The model used **0.20 mm** traces, a **0.25 mm** edge-to-edge gap, **0.035 mm** copper, and **0.0994 mm** of FR-4 prepreg with a relative permittivity of **4.1**. The estimate represents the uniform coupled section of the route. It has yet to be measured on a fabricated board. [TI USB 2.0 layout guidelines](https://www.ti.com/lit/an/swca124/swca124.pdf)
 
-The estimate applies to the uniform coupled portion of the pair. Local geometry changes near the pads, and the impedance has not been measured on a fabricated board. [TI USB 2.0 board layout guidelines](https://www.ti.com/lit/an/swca124/swca124.pdf)
+## Schematic
 
-## How the firmware counts a rep
+![Complete pull-up counter schematic showing the USB-C input, LiPo charger, boost converter, power mux, ESP32-C3, and GY-521](Images/Pull-Up-Counter-Schematic.png)
 
-The [Arduino sketch](firmware/repcounting/repcounting.ino) samples acceleration on the sensor’s Y axis every 20 ms. A state machine looks for six events in order:
+## Firmware
 
-1. The pull starts.
-2. The upward motion slows near the top.
-3. The sensor detects a brief pause at the top.
-4. The descent starts.
-5. The downward motion slows near the bottom.
-6. The sensor detects a return to a dead hang and increments the count.
+The [Arduino sketch](firmware/repcounting/repcounting.ino) samples Y-axis acceleration every **20 ms**. A state machine detects the pull, braking near the top, a top pause, the descent, braking near the bottom, and a return to a dead hang. It increments the count after that sequence completes.
 
-Each pause requires five consecutive samples within the resting acceleration band. If the sequence takes five seconds or longer, the state machine resets. The current count is printed to the serial monitor at 115200 baud.
+Each pause requires five consecutive readings in the resting band. The state resets after five seconds, and the count is printed to the serial monitor at **115200 baud**.
 
-## Open the project
+[Wokwi project](https://wokwi.com/projects/482766533489761281)
 
-- **Hardware design** — Open `kicad/rep-counter.kicad_pro` in KiCad 10. The custom symbol and footprint libraries are included in `kicad/`. Keep the `3D Models/` folder alongside `kicad/` so the board can find the models.
-- **Firmware** — Open `firmware/repcounting/repcounting.ino` in Arduino IDE. Select the ESP32-C3 target and install the Adafruit MPU6050 library and its dependencies.
-- **Simulation** — [Open the Wokwi project](https://wokwi.com/projects/482766533489761281).
+## Try it on a breadboard
 
-### Try it on a breadboard
-
-Use an ESP32-C3 development board and a GY-521 breakout. Connect the four pins below, then plug the ESP32-C3 into your computer over USB and upload the sketch.
+Connect an ESP32-C3 development board to a GY-521 breakout as shown. Select the ESP32-C3 target in Arduino IDE, install the Adafruit MPU6050 library and its dependencies, then upload the sketch over USB.
 
 | ESP32-C3 | GY-521 |
 | --- | --- |
