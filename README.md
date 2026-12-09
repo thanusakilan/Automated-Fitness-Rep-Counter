@@ -32,7 +32,7 @@ The board is designed to run from USB-C when plugged in and from a single-cell L
 | 5 V boost converter | TPS61022 (U1) | Generates a 5 V supply from the battery. |
 | Power multiplexer | TPS2116DRL (U5) | Selects USB power or the boosted battery supply. |
 
-[Bill of materials (CSV)](BOM.csv)
+[Bill of materials (CSV)](kicad/BOM.csv)
 
 ### Why these parts
 
