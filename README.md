@@ -52,7 +52,6 @@ The **68.9 × 42.6 mm** carrier has **24 top-side component footprints** and **3
   <img src="Images/Board%20Bottom%20View.png" alt="Bottom view of the carrier board" width="49%">
 </p>
 
-[KiCad project](kicad/rep-counter.kicad_pro) · [STEP models](3D%20Models)
 
 ## PCB layers
 
