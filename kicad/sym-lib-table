@@ -1,0 +1,5 @@
+(sym_lib_table
+  (version 7)
+  (lib (name "ESP32-C3 Development Board N4 Chip") (type "KiCad") (uri "${KIPRJMOD}/ESP32-C3 Development Board N4 Chip.kicad_sym") (options "") (descr ""))
+  (lib (name "MPU6050_module") (type "KiCad") (uri "${KIPRJMOD}/MPU6050_module.kicad_sym") (options "") (descr ""))
+)
